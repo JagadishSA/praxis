@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopper Affinity Discovery | E-commerce Analytics Dashboard</title>
+    <meta name="description"
+        content="Advanced behavioral affinity framework for e-commerce customer segmentation, persona discovery, and merchandising strategy.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Ambient Particle Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Heatmap Popup Overlay -->
+    <div id="heatmap-popup" class="heatmap-popup hidden">
+        <div class="heatmap-popup-content">
+            <button class="heatmap-popup-close" id="heatmap-popup-close">&times;</button>
+            <h4 id="heatmap-popup-title"></h4>
+            <div id="heatmap-popup-body"></div>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader-container">
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <h2 class="loader-text">Shopper Affinity Discovery</h2>
+            <p class="loader-subtext" id="loader-status">Analyzing behavioral patterns...</p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden">
+        <!-- Header -->
+        <header id="main-header">
+            <div class="header-left">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" stroke="url(#grad1)" stroke-width="2.5" />
+                        <circle cx="10" cy="13" r="3" fill="#7c6aff" />
+                        <circle cx="20" cy="11" r="2.5" fill="#00d4ff" />
+                        <circle cx="16" cy="20" r="3.5" fill="#a855f7" />
+                        <line x1="10" y1="13" x2="20" y2="11" stroke="#7c6aff" stroke-width="0.8" opacity="0.5" />
+                        <line x1="20" y1="11" x2="16" y2="20" stroke="#00d4ff" stroke-width="0.8" opacity="0.5" />
+                        <line x1="16" y1="20" x2="10" y2="13" stroke="#a855f7" stroke-width="0.8" opacity="0.5" />
+                        <defs>
+                            <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                                <stop stop-color="#7c6aff" />
+                                <stop offset="1" stop-color="#00d4ff" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Shopper Affinity Discovery</h1>
+                    <p class="header-subtitle">Behavioral Affinity Framework — RFM & Persona Analytics</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-stat">
+                    <span class="stat-label">Customers</span>
+                    <span class="stat-value" id="total-customers">—</span>
+                </div>
+                <div class="header-stat">
+                    <span class="stat-label">Avg Loyalty</span>
+                    <span class="stat-value" id="avg-loyalty">—</span>
+                </div>
+                <div class="header-stat">
+                    <span class="stat-label">Revenue</span>
+                    <span class="stat-value" id="total-revenue">—</span>
+                </div>
+                <button id="theme-toggle" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                    <span class="theme-icon-dark">🌙</span>
+                    <span class="theme-icon-light">☀️</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav id="tab-nav">
+            <button class="tab-btn active" data-tab="overview">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="1" y="1" width="6" height="6" rx="1" />
+                    <rect x="9" y="1" width="6" height="6" rx="1" />
+                    <rect x="1" y="9" width="6" height="6" rx="1" />
+                    <rect x="9" y="9" width="6" height="6" rx="1" />
+                </svg>
+                Overview
+            </button>
+            <button class="tab-btn" data-tab="personas">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <circle cx="8" cy="5" r="3" />
+                    <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+                </svg>
+                Personas
+            </button>
+            <button class="tab-btn" data-tab="affinity">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M1 12L4 6L8 9L12 3L15 7" />
+                    <circle cx="4" cy="6" r="1.5" />
+                    <circle cx="8" cy="9" r="1.5" />
+                    <circle cx="12" cy="3" r="1.5" />
+                </svg>
+                Affinity Map
+            </button>
+            <button class="tab-btn" data-tab="directives">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M2 3h12M2 6h9M2 9h12M2 12h7" />
+                </svg>
+                Directives
+            </button>
+            <button class="tab-btn" data-tab="pipeline">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M1 8h3l2-4 3 8 2-4h4" />
+                </svg>
+                ML Pipeline
+            </button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main id="tab-content">
+
+            <!-- ==================== OVERVIEW TAB ==================== -->
+            <!-- Executive Summary Banner -->
+            <div id="exec-summary" class="exec-summary-banner hidden">
+                <div class="exec-icon">🤖</div>
+                <div class="exec-content">
+                    <span class="exec-label">GEMINI AI EXECUTIVE SUMMARY</span>
+                    <p id="exec-summary-text">Loading LLM insights...</p>
+                </div>
+            </div>
+
+            <section id="tab-overview" class="tab-panel active">
+                <!-- KPI Cards Row -->
+                <div class="kpi-row">
+                    <div class="kpi-card" id="kpi-avg-purchase">
+                        <div class="kpi-icon blue">$</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Avg Purchase</span>
+                            <span class="kpi-value" id="kpi-avg-purchase-val">—</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" id="kpi-avg-review">
+                        <div class="kpi-icon violet">★</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Avg Rating</span>
+                            <span class="kpi-value" id="kpi-avg-review-val">—</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" id="kpi-top-category">
+                        <div class="kpi-icon teal">▣</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Top Category</span>
+                            <span class="kpi-value" id="kpi-top-category-val">—</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" id="kpi-top-season">
+                        <div class="kpi-icon pink">◆</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Top Season</span>
+                            <span class="kpi-value" id="kpi-top-season-val">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="chart-grid-2">
+                    <div class="chart-card reveal">
+                        <h3 class="chart-title">Loyalty Score Distribution <span class="formula-badge">L = (F × M) /
+                                R</span><button class="export-btn" data-chart="chart-loyalty-dist"
+                                title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-loyalty-dist"></canvas></div>
+                    </div>
+                    <div class="chart-card reveal">
+                        <h3 class="chart-title">Discount Sensitivity Index by Segment<button class="export-btn"
+                                data-chart="chart-discount-sensitivity" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-discount-sensitivity"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="chart-grid-2">
+                    <div class="chart-card reveal">
+                        <h3 class="chart-title">Category Revenue Breakdown<button class="export-btn"
+                                data-chart="chart-category-revenue" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-category-revenue"></canvas></div>
+                    </div>
+                    <div class="chart-card reveal">
+                        <h3 class="chart-title">Purchase Frequency Distribution<button class="export-btn"
+                                data-chart="chart-frequency-dist" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-frequency-dist"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Cluster Scatter -->
+                <div class="chart-card full-width reveal">
+                    <h3 class="chart-title">Customer Segment Cluster Map <span class="badge-glow">RFM
+                            Segmentation</span><button class="export-btn" data-chart="chart-cluster"
+                            title="Export as PNG">📥</button></h3>
+                    <div class="chart-container tall"><canvas id="chart-cluster"></canvas></div>
+                </div>
+            </section>
+
+            <!-- ==================== PERSONAS TAB ==================== -->
+            <section id="tab-personas" class="tab-panel">
+                <div class="personas-intro">
+                    <h2>Discovered Customer Personas</h2>
+                    <p>Four distinct behavioral archetypes emerged from K-Means clustering on RFM features combined with
+                        Discount Sensitivity indexing. Each persona represents a unique shopping psychology.</p>
+                    <div class="persona-filter-bar">
+                        <label for="persona-filter">Filter by Persona:</label>
+                        <select id="persona-filter" class="persona-filter-select">
+                            <option value="all">Show All</option>
+                            <option value="The Loyalist">👑 The Loyalist</option>
+                            <option value="The Discount Sniper">🎯 The Discount Sniper</option>
+                            <option value="The Panic-Buyer">😰 The Panic-Buyer</option>
+                            <option value="The Casual Browser">🛋️ The Casual Browser</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="llm-persona-insights" class="llm-insight-strip hidden"></div>
+                <div id="persona-grid" class="persona-grid">
+                    <!-- Filled by JS -->
+                </div>
+
+                <div class="chart-grid-2 reveal" style="margin-top:2rem;">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Persona Split by Revenue<button class="export-btn"
+                                data-chart="chart-persona-revenue" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-persona-revenue"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Persona Avg Loyalty Score<button class="export-btn"
+                                data-chart="chart-persona-loyalty" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-persona-loyalty"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== AFFINITY TAB ==================== -->
+            <section id="tab-affinity" class="tab-panel">
+                <div class="affinity-intro">
+                    <h2>Category × Season Affinity Map</h2>
+                    <p>Heatmap revealing cross-category purchase affinities across seasons. Brighter cells indicate
+                        higher purchase volume — anomalies like <strong>"Male → Blouse → Winter"</strong> signal
+                        gift-giving or cross-gender purchasing behavior.</p>
+                </div>
+
+                <div class="chart-card full-width">
+                    <h3 class="chart-title">Category-to-Season Attraction Heatmap</h3>
+                    <div id="heatmap-container" class="heatmap-container"></div>
+                </div>
+
+                <!-- Anomaly Spotlight -->
+                <div class="anomaly-spotlight">
+                    <div class="anomaly-card">
+                        <div class="anomaly-header">
+                            <span class="anomaly-icon">🔍</span>
+                            <h3>The Winter Blouse Trend</h3>
+                            <span class="anomaly-badge">Avg Rating: 3.1/5</span>
+                        </div>
+                        <div class="anomaly-body" id="anomaly-blouse-winter">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-grid-2 reveal" style="margin-top:2rem;">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Cross-Category Purchase Frequency<button class="export-btn"
+                                data-chart="chart-cross-category" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-cross-category"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Seasonal Spend Patterns<button class="export-btn"
+                                data-chart="chart-seasonal-spend" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-seasonal-spend"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== DIRECTIVES TAB ==================== -->
+            <section id="tab-directives" class="tab-panel">
+                <div class="directives-intro">
+                    <h2>Merchandising Directives</h2>
+                    <p>Data-driven actions for the marketing team, derived from <strong>Subscription Status</strong> and
+                        <strong>Frequency of Purchases</strong> analysis.
+                    </p>
+                </div>
+
+                <div id="directives-grid" class="directives-grid">
+                    <!-- Filled by JS -->
+                </div>
+
+                <div class="chart-grid-2 reveal" style="margin-top:2rem;">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Subscription × Frequency Revenue Matrix<button class="export-btn"
+                                data-chart="chart-sub-freq" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-sub-freq"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Payment Method Preference by Frequency<button class="export-btn"
+                                data-chart="chart-payment-freq" title="Export as PNG">📥</button></h3>
+                        <div class="chart-container"><canvas id="chart-payment-freq"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== ML PIPELINE TAB ==================== -->
+            <section id="tab-pipeline" class="tab-panel">
+                <div class="pipeline-intro">
+                    <h2>Hybrid ML/LLM Architecture</h2>
+                    <p>Real-time view of the analysis pipeline. ML performs mathematical segmentation; Gemini LLM
+                        generates natural-language interpretations.</p>
+                </div>
+                <div class="pipeline-diagram">
+                    <div class="pipeline-step completed">
+                        <div class="pipe-icon">📥</div>
+                        <div class="pipe-label">Data Ingestion</div>
+                        <div class="pipe-detail">pandas · CSV</div>
+                    </div>
+                    <div class="pipe-arrow">→</div>
+                    <div class="pipeline-step completed">
+                        <div class="pipe-icon">⚙️</div>
+                        <div class="pipe-label">Feature Eng.</div>
+                        <div class="pipe-detail">RFM + DSI</div>
+                    </div>
+                    <div class="pipe-arrow">→</div>
+                    <div class="pipeline-step completed">
+                        <div class="pipe-icon">🔬</div>
+                        <div class="pipe-label">K-Means</div>
+                        <div class="pipe-detail">scikit-learn</div>
+                    </div>
+                    <div class="pipe-arrow">→</div>
+                    <div class="pipeline-step completed">
+                        <div class="pipe-icon">📊</div>
+                        <div class="pipe-label">PCA</div>
+                        <div class="pipe-detail">2 components</div>
+                    </div>
+                    <div class="pipe-arrow">→</div>
+                    <div class="pipeline-step llm-step">
+                        <div class="pipe-icon">🤖</div>
+                        <div class="pipe-label">Gemini LLM</div>
+                        <div class="pipe-detail">2.0 Flash</div>
+                    </div>
+                </div>
+                <div class="chart-grid-2" style="margin-top:2rem;">
+                    <div class="chart-card">
+                        <h3 class="chart-title">ML Model Metadata</h3>
+                        <div id="ml-metadata-panel" class="metadata-panel"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Cluster Centroids (Inverse-Scaled)</h3>
+                        <div id="cluster-metrics-panel" class="metadata-panel"></div>
+                    </div>
+                </div>
+                <div class="chart-card full-width">
+                    <h3 class="chart-title">PCA Cluster Visualization <span class="badge-glow">True ML
+                            Coordinates</span></h3>
+                    <div class="chart-container tall"><canvas id="chart-pca-cluster"></canvas></div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer id="main-footer">
+            <p>Shopper Affinity Discovery — Hybrid ML/LLM Framework &copy; 2026 &bull; scikit-learn + Gemini 2.0 Flash +
+                Chart.js</p>
+        </footer>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+
+</html>
